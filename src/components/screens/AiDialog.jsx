@@ -47,6 +47,12 @@ export default function AiDialog({ campus, onClose, onShow }) {
   const [ans, setAns] = useState({});
   const [alt, setAlt] = useState(0);
   const [thinking, setThinking] = useState(false);
+  const bodyRef = useRef(null);
+  // keep the newest question in view
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (el) requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }));
+  }, [step, thinking]);
   const timer = useRef();
   const qs = pack.q;
   const done = step >= qs.length;
@@ -108,7 +114,7 @@ export default function AiDialog({ campus, onClose, onShow }) {
           </button>
         </header>
 
-        <div className="ai-body">
+        <div className="ai-body" ref={bodyRef}>
           {step === 0 && <p className="bubble">{pack.hello}</p>}
           {step > 0 && !done && (
             <>

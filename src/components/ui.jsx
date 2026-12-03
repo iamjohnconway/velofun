@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /* ---------------- icons (24 grid, 1.75 stroke) ---------------- */
 export const IC = {
@@ -135,6 +136,12 @@ export function Sheet({ stops = [0.45, 0.9], start = 0, onClose, header, childre
   const [drag, setDrag] = useState(false);
   const [parentH, setParentH] = useState(800);
   const g = useRef({});
+  // Modal sheets render into the phone frame, not inside a scrolled page,
+  // so they always sit at the bottom of the screen above the dock.
+  const [host, setHost] = useState(null);
+  useLayoutEffect(() => {
+    if (modal) setHost(document.querySelector('.phone') || document.body);
+  }, [modal]);
 
   const px = useCallback((s) => (s <= 1 ? s * parentH : s), [parentH]);
   const stopsPx = stops.map(px);
@@ -147,7 +154,7 @@ export function Sheet({ stops = [0.45, 0.9], start = 0, onClose, header, childre
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [bottom]);
+  }, [bottom, host]);
 
   useEffect(() => {
     setH(null);
@@ -197,12 +204,12 @@ export function Sheet({ stops = [0.45, 0.9], start = 0, onClose, header, childre
     e?.currentTarget?.releasePointerCapture?.(g.current.id);
   }
 
-  return (
+  const node =
     <>
       {modal && <div className="sheet-scrim" onClick={onClose} aria-hidden="true" />}
       <section
         ref={ref}
-        className={`sheet ${drag ? 'is-drag' : ''} ${className}`}
+        className={`sheet ${drag ? 'is-drag' : ''} ${modal ? 'is-modal' : ''} ${className}`}
         style={{ height, bottom }}
         aria-label={label}
         role={modal ? 'dialog' : 'region'}
@@ -214,8 +221,9 @@ export function Sheet({ stops = [0.45, 0.9], start = 0, onClose, header, childre
         </div>
         <div className="sheet-body">{children}</div>
       </section>
-    </>
-  );
+    </>;
+  if (!modal) return node;
+  return host ? createPortal(node, host) : null;
 }
 
 /** Confetti burst for celebrations. */

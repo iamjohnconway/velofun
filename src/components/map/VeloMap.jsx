@@ -148,18 +148,18 @@ function makeModelLayer(maplibregl, THREE, models, origin) {
       const t = (performance.now() - this.t0) / 1000;
       const zoom = map.getZoom();
       const mpp = (40075016.686 * Math.cos((origin.lat * Math.PI) / 180)) / (512 * 2 ** zoom);
-      const px = Math.min(34, Math.max(20, 22 + (zoom - 13) * 4));
+      const px = 19; // fixed on-screen size at every zoom level
       for (const [id, it] of this.items) {
         const sel = id === this.selected;
         it.k = (it.k ?? 1) + ((sel ? 1.4 : 1) - (it.k ?? 1)) * 0.15;
-        const s = px * mpp * it.size * it.k;
+        const pulse = 1 + Math.sin(t * 2.2 + it.phase) * 0.07; // gentle grow / shrink
+        const s = px * mpp * it.size * it.k * pulse;
         const { float, body, ring, shadow } = it.root.userData;
         it.root.position.set(it.x, 0, it.z);
         it.root.scale.setScalar(s);
-        const bob = (Math.sin(t * 1.8 + it.phase) + 1) * 0.06;
-        float.position.y = 0.12 + bob;
-        body.rotation.y = it.kind === 'campus' ? 0.4 : Math.sin(t * 0.6 + it.phase) * 0.5 + t * (sel ? 0.9 : 0.25);
-        shadow.scale.setScalar(1 - bob * 0.8);
+        float.position.y = 0.14;
+        body.rotation.y = 0.5; // fixed angle, no spinning
+        shadow.scale.setScalar(1);
         ring.material.opacity = sel ? 0.55 + Math.sin(t * 4) * 0.25 : 0;
         ring.scale.setScalar(sel ? 1 + ((t * 0.8) % 1) * 0.25 : 1);
         body.children.forEach((ch) => {
@@ -171,7 +171,11 @@ function makeModelLayer(maplibregl, THREE, models, origin) {
       this.camera.projectionMatrix = m.multiply(base);
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
-      map.triggerRepaint();
+      // ~30 fps is plenty for the gentle pulse and halves GPU work on phones
+      if (!this.q) this.q = setTimeout(() => {
+        this.q = 0;
+        map.triggerRepaint();
+      }, 33);
     },
   };
   return layer;
@@ -196,6 +200,46 @@ const VeloMap = forwardRef(function VeloMap(
     },
     zoomBy: (d) => api.current.map?.easeTo({ zoom: api.current.map.getZoom() + d, duration: 300 }),
     resetNorth: () => api.current.map?.easeTo({ bearing: -12, pitch: 50, duration: 600 }),
+    /** Draws a street route and frames it. `pad` keeps it clear of overlays. */
+    showRoute: (coords, pad = {}) => {
+      const map = api.current.map;
+      if (!map || !coords?.length) return;
+      const ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#4E8FDF';
+      const data = {
+        type: 'FeatureCollection',
+        features: [
+          { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} },
+          { type: 'Feature', geometry: { type: 'Point', coordinates: coords[0] }, properties: { end: 0 } },
+          { type: 'Feature', geometry: { type: 'Point', coordinates: coords.at(-1) }, properties: { end: 1 } },
+        ],
+      };
+      const src = map.getSource('vf-route');
+      if (src) src.setData(data);
+      else {
+        map.addSource('vf-route', { type: 'geojson', data });
+        const before = map.getLayer('vf-models') ? 'vf-models' : undefined;
+        map.addLayer({ id: 'vf-route-case', type: 'line', source: 'vf-route', filter: ['==', '$type', 'LineString'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 6, 17, 14], 'line-opacity': 0.95 } }, before);
+        map.addLayer({ id: 'vf-route', type: 'line', source: 'vf-route', filter: ['==', '$type', 'LineString'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ac, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.5, 17, 8] } }, before);
+        map.addLayer({ id: 'vf-route-ends', type: 'circle', source: 'vf-route', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': ['case', ['==', ['get', 'end'], 1], ac, '#ffffff'], 'circle-stroke-color': ac, 'circle-stroke-width': 3 } }, before);
+      }
+      map.setPaintProperty('vf-route', 'line-color', ac);
+      map.setPaintProperty('vf-route-ends', 'circle-stroke-color', ac);
+      map.setPaintProperty('vf-route-ends', 'circle-color', ['case', ['==', ['get', 'end'], 1], ac, '#ffffff']);
+      let w = 180, so = 90, e = -180, n = -90;
+      for (const [x, y] of coords) {
+        if (x < w) w = x;
+        if (x > e) e = x;
+        if (y < so) so = y;
+        if (y > n) n = y;
+      }
+      map.fitBounds([[w, so], [e, n]], { padding: { top: 150, bottom: 330, left: 60, right: 60, ...pad }, pitch: 35, bearing: 0, duration: 900, maxZoom: 17 });
+    },
+    clearRoute: () => {
+      const map = api.current.map;
+      const src = map?.getSource('vf-route');
+      if (src) src.setData({ type: 'FeatureCollection', features: [] });
+      map?.easeTo({ pitch: 50, bearing: -12, duration: 600 });
+    },
   }), []);
 
   // create the map once
@@ -219,8 +263,10 @@ const VeloMap = forwardRef(function VeloMap(
           maxPitch: 65,
           minZoom: 10,
           maxZoom: 19,
-          attributionControl: { compact: true },
-          canvasContextAttributes: { antialias: true },
+          attributionControl: false, // credits are listed on the profile page
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+          fadeDuration: 150,
+          canvasContextAttributes: { antialias: (window.devicePixelRatio || 1) < 2 },
         });
         api.current.map = map;
         api.current.gl = maplibregl;

@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CATS, fa } from '@/lib/data';
 import { actions, campusOf, useApp } from '@/lib/store';
 import VeloMap from '../map/VeloMap';
@@ -252,7 +253,7 @@ export default function Adventure({ openMap }) {
         </Sheet>
       )}
 
-      {adding && <AddSpot onClose={() => setAdding(false)} />}
+      {adding && createPortal(<AddSpot onClose={() => setAdding(false)} />, document.querySelector('.phone') || document.body)}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATS, CAT_LABEL, PLACES, PRICE_LABEL, STATUS_LABEL, UNIVERSITIES, distance, fa, walkMinutes } from '@/lib/data';
 import { actions, campusOf, useApp } from '@/lib/store';
+import { preloadRoads, route } from '@/lib/route';
 import VeloMap from '../map/VeloMap';
 import { CatTile, IC, Icon, Pill, Seg, Sheet, useToast } from '../ui';
 import AiDialog, { AiButton } from './AiDialog';
@@ -14,6 +15,7 @@ export default function Home({ active, openPlace, focus }) {
   const map = useRef(null);
   const [cat, setCat] = useState('all');
   const [sel, setSel] = useState(null);
+  const [rt, setRt] = useState(null); // { place, loading, meters, err }
   const [q, setQ] = useState('');
   const [f, setF] = useState({ budget: null, open: false, near: false });
   const [filters, setFilters] = useState(false);
@@ -46,9 +48,36 @@ export default function Home({ active, openPlace, focus }) {
   const themeKey = `${s.theme}-${s.palette}-${s.accent}`;
 
   useEffect(() => {
+    preloadRoads().catch(() => {});
+  }, []);
+
+  const startRoute = async (p) => {
+    setSel(null);
+    setSheetBig(false);
+    setRt({ place: p, loading: true });
+    try {
+      const r = await route(campusPos, p);
+      if (!r) throw new Error('no route');
+      setRt({ place: p, meters: r.meters });
+      map.current?.showRoute(r.coords);
+    } catch {
+      setRt({ place: p, err: true });
+    }
+  };
+  const endRoute = () => {
+    setRt(null);
+    map.current?.clearRoute();
+  };
+
+  useEffect(() => {
     if (!focus) return;
     const p = PLACES.find((x) => x.id === focus.id);
     if (!p) return;
+    if (focus.route) {
+      setCat('all');
+      setTimeout(() => startRoute(p), 150);
+      return;
+    }
     setCat('all');
     setSel(p.id);
     setTimeout(() => map.current?.flyTo(p.lng, p.lat - 0.0012, 16), 120);
@@ -56,6 +85,7 @@ export default function Home({ active, openPlace, focus }) {
 
   const select = (id) => {
     const p = PLACES.find((x) => x.id === id);
+    if (rt) endRoute();
     setSel(id);
     setSheetBig(false);
     if (p) map.current?.flyTo(p.lng, p.lat - 0.0012);
@@ -113,7 +143,7 @@ export default function Home({ active, openPlace, focus }) {
       </header>
 
       {/* floating controls */}
-      <div className={`map-ctrls ${cur ? 'up' : ''} ${cur && sheetBig ? 'hide' : ''}`}>
+      <div className={`map-ctrls ${cur || rt ? 'up' : ''} ${rt ? 'rt' : ''} ${cur && sheetBig ? 'hide' : ''}`}>
         <div className="ctrl-col glass sq">
           <button type="button" onClick={() => map.current?.zoomBy(1)} aria-label="بزرگ‌نمایی">
             <Icon d={IC.plus} size={18} stroke={2.2} />
@@ -126,6 +156,8 @@ export default function Home({ active, openPlace, focus }) {
         <button type="button" className="icon-btn glass sq" onClick={() => map.current?.flyTo(campusPos.lng, campusPos.lat - 0.0025, 15)} aria-label="برگشت به دانشگاه">
           <Icon d={IC.locate} size={18} stroke={2} />
         </button>
+      </div>
+      <div className={`map-ctrls ai-side ${cur || rt ? 'up' : ''} ${rt ? 'rt' : ''} ${cur && sheetBig ? 'hide' : ''}`}>
         <AiButton onClick={() => setAi(true)} />
       </div>
 
@@ -179,6 +211,47 @@ export default function Home({ active, openPlace, focus }) {
         </div>
       )}
 
+      {/* active route */}
+      {rt && (
+        <div className="route-card glass sq" role="status" aria-live="polite">
+          <div className="route-head">
+            <CatTile cat={rt.place.cat} size={44} />
+            <span className="route-txt">
+              <small>مسیر از {campus.name}</small>
+              <b>تا {rt.place.name}</b>
+            </span>
+            <button type="button" className="icon-btn sq" onClick={endRoute} aria-label="بستن مسیر">
+              <Icon d={IC.close} size={18} stroke={2.2} />
+            </button>
+          </div>
+          {rt.loading ? (
+            <p className="route-wait">
+              <span className="vf-spinner" /> در حال پیدا کردن مسیر…
+            </p>
+          ) : rt.err ? (
+            <p className="route-wait">مسیر خیابانی پیدا نشد. یه مکان دیگه رو امتحان کن.</p>
+          ) : (
+            <div className="route-stats">
+              <span>
+                <b>{rt.meters >= 1000 ? `${fa((rt.meters / 1000).toFixed(1))} کیلومتر` : `${fa(Math.round(rt.meters / 10) * 10)} متر`}</b>
+                <small>فاصله</small>
+              </span>
+              <span>
+                <b>{fa(Math.max(1, Math.round(rt.meters / 75)))} دقیقه</b>
+                <small>پیاده</small>
+              </span>
+              <span>
+                <b>{fa(Math.max(1, Math.round(rt.meters / 230)))} دقیقه</b>
+                <small>دوچرخه</small>
+              </span>
+            </div>
+          )}
+          <button type="button" className="btn btn-soft wide" onClick={endRoute}>
+            پایان مسیر
+          </button>
+        </div>
+      )}
+
       {/* selected place: drag to resize */}
       {cur && !edit && (
         <Sheet
@@ -224,7 +297,7 @@ export default function Home({ active, openPlace, focus }) {
             <button type="button" className="btn btn-primary" onClick={() => openPlace(cur.id)}>
               جزئیات کامل
             </button>
-            <button type="button" className="btn btn-soft">
+            <button type="button" className="btn btn-soft" onClick={() => startRoute(cur)}>
               <Icon d={IC.route} size={17} stroke={2} /> مسیریابی
             </button>
           </div>

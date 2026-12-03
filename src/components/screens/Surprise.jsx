@@ -120,7 +120,18 @@ export default function Surprise({ active, openPlace, showOnMap }) {
             <i /> زنده
           </span>
         </div>
-        <h2 className="ticket-title">{SURPRISE.title}</h2>
+        <h2
+          className={`ticket-title ${open ? '' : 'is-hidden'}`}
+          style={{ '--p': hold }}
+          onPointerDown={press}
+          onPointerUp={release}
+          onPointerLeave={release}
+          onPointerCancel={release}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label={open ? undefined : 'پیشنهاد مخفی؛ انگشتت رو روش نگه دار تا باز بشه'}
+        >
+          {SURPRISE.title}
+        </h2>
         <p className="ticket-sub">{SURPRISE.sub}</p>
 
         <div className="ticket-stats">
@@ -195,7 +206,7 @@ export default function Surprise({ active, openPlace, showOnMap }) {
               >
                 کپی کد
               </button>
-              <button type="button" className="btn btn-accent" onClick={() => showOnMap(venue.id)}>
+              <button type="button" className="btn btn-accent" onClick={() => showOnMap(venue.id, { route: true })}>
                 مسیریابی
               </button>
             </div>

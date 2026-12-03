@@ -285,3 +285,11 @@ export const SURPRISE = {
     { day: '۳ روز پیش', title: 'دسر رایگان با هر غذا', venue: 'رستوران سرو', used: 74 },
   ],
 };
+
+/** What to show under the user's name: their university, school, or a plain label. */
+export function orgName(user) {
+  if (!user || user.role === 'regular') return 'کاربر ولوفان';
+  if (user.role === 'pupil') return user.school || 'دانش‌آموز';
+  if (user.uniName) return user.uniName;
+  return (UNIVERSITIES.find((u) => u.id === user.uni) || UNIVERSITIES[0]).name;
+}

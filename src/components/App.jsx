@@ -45,9 +45,9 @@ export default function App() {
     setTab(id);
     setVisited((v) => (v.includes(id) ? v : [...v, id]));
   };
-  const showOnMap = (id) => {
+  const showOnMap = (id, opts = {}) => {
     setPlaceId(null);
-    setFocusId({ id, t: Date.now() });
+    setFocusId({ id, route: Boolean(opts.route), t: Date.now() });
     go('home');
   };
 

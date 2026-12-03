@@ -8,9 +8,11 @@ const DEMO_CODE = '12345';
 const toEn = (s) => s.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 
 /**
- * Sign-up: name → mobile → one-time code → university → gender.
+ * Sign-up: name → mobile → one-time code → gender → "are you a student?".
+ * "No" signs in as a regular user; "yes" asks for the university or school first.
  * The code is a demo (no SMS is sent); it is shown on screen.
- * Choosing a gender switches the app's dominant colour right away (blue / pink).
+ * The screen starts in a soft blue / pink / white mix; choosing a gender
+ * turns the whole screen to that colour.
  */
 export default function Login({ onDone }) {
   const [step, setStep] = useState(0);
@@ -21,6 +23,10 @@ export default function Login({ onDone }) {
   const [bad, setBad] = useState(false);
   const [left, setLeft] = useState(0);
   const [uni, setUni] = useState('nit');
+  const [uniName, setUniName] = useState('');
+  const [school, setSchool] = useState('');
+  const [isStudent, setIsStudent] = useState(null); // null · true
+  const [kind, setKind] = useState('uni'); // 'uni' (دانشجو) · 'school' (دانش‌آموز)
   const [gender, setGender] = useState(null);
   const codeRef = useRef(null);
 
@@ -36,34 +42,41 @@ export default function Login({ onDone }) {
     return () => clearInterval(t);
   }, [step]);
 
-  useEffect(() => {
-    const c = toEn(code);
-    if (c.length < 5) return;
-    if (c === DEMO_CODE) {
-      const t = setTimeout(() => setStep(3), 350);
-      return () => clearTimeout(t);
-    }
+  const verify = () => {
+    if (toEn(code) === DEMO_CODE) return setStep(3);
     setBad(true);
-    const t = setTimeout(() => {
+    setTimeout(() => {
       setBad(false);
       setCode('');
+      codeRef.current?.focus();
     }, 650);
-    return () => clearTimeout(t);
-  }, [code]);
+  };
 
   const pickGender = (g) => {
     setGender(g);
     actions.setAccent(g === 'female' ? 'pink' : 'blue');
   };
 
-  const steps = ['نام', 'موبایل', 'کد', 'دانشگاه', 'جنسیت'];
+  const steps = ['نام', 'موبایل', 'کد', 'جنسیت', 'تحصیل'];
   const next = () => setStep((s) => s + 1);
+  const base = { first: first.trim(), last: last.trim(), phone: phoneEn, gender };
+  const finish = (extra) => onDone({ ...base, ...extra });
+  const orgOk = kind === 'uni' ? Boolean(uni || uniName.trim()) : school.trim().length >= 2;
+  const back = () => {
+    if (step === 4 && isStudent) return setIsStudent(null);
+    setStep((s) => s - 1);
+  };
 
   return (
-    <section className="login" aria-label="ورود به ولوفان">
+    <section className={`login ${gender ? `lg-${gender}` : 'lg-mix'}`} aria-label="ورود به ولوفان">
+      <div className="login-bg" aria-hidden="true">
+        <span className="blob b1" />
+        <span className="blob b2" />
+        <span className="blob b3" />
+      </div>
       <div className="login-top">
         {step > 0 ? (
-          <button type="button" className="icon-btn glass sq" onClick={() => setStep((s) => s - 1)} aria-label="مرحلهٔ قبل">
+          <button type="button" className="icon-btn glass sq" onClick={back} aria-label="مرحلهٔ قبل">
             <Icon d={IC.back} size={20} stroke={2} />
           </button>
         ) : (
@@ -76,18 +89,18 @@ export default function Login({ onDone }) {
         </div>
       </div>
 
-      <div className="login-body" key={step}>
+      <div className="login-body" key={`${step}-${isStudent}`}>
         {step === 0 && (
           <>
             <h1>سلام! بیا آشنا شیم</h1>
             <p className="login-sub">ولوفان جاهای خوب اطراف دانشگاه رو پیدا می‌کنه. اول اسمت رو بگو.</p>
             <label className="field">
               <span>نام</span>
-              <input value={first} onChange={(e) => setFirst(e.target.value)} placeholder="مثلاً سارا" autoComplete="given-name" />
+              <input value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" />
             </label>
             <label className="field">
               <span>نام خانوادگی</span>
-              <input value={last} onChange={(e) => setLast(e.target.value)} placeholder="مثلاً رضایی" autoComplete="family-name" />
+              <input value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" />
             </label>
             <button type="button" className="btn btn-primary btn-lg" disabled={!nameOk} onClick={next}>ادامه</button>
           </>
@@ -120,6 +133,7 @@ export default function Login({ onDone }) {
                 ref={codeRef}
                 value={code}
                 onChange={(e) => setCode(toEn(e.target.value).replace(/\D/g, '').slice(0, 5))}
+                onKeyDown={(e) => e.key === 'Enter' && code.length === 5 && verify()}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 dir="ltr"
@@ -132,6 +146,7 @@ export default function Login({ onDone }) {
               ))}
             </label>
             {bad && <p className="field-hint bad" role="alert">کد اشتباهه. دوباره امتحان کن.</p>}
+            <button type="button" className="btn btn-primary btn-lg" disabled={code.length < 5} onClick={verify}>تأیید</button>
             <p className="login-resend">
               {left > 0 ? `ارسال دوباره تا ${fa(left)} ثانیهٔ دیگه` : <button type="button" className="link-btn" onClick={() => setStep(2)}>ارسال دوبارهٔ کد</button>}
             </p>
@@ -141,32 +156,8 @@ export default function Login({ onDone }) {
 
         {step === 3 && (
           <>
-            <h1>کدوم دانشگاهی؟</h1>
-            <p className="login-sub">نقشه اول روی اطراف دانشگاهت باز می‌شه. بعداً از پروفایل عوض می‌شه.</p>
-            <div className="choice-list" role="radiogroup" aria-label="دانشگاه">
-              {UNIVERSITIES.map((u) => (
-                <button key={u.id} type="button" role="radio" aria-checked={uni === u.id} className={`choice ${uni === u.id ? 'on' : ''}`} onClick={() => setUni(u.id)}>
-                  <span className="choice-ico sq">
-                    <Icon d={IC.campus} size={20} />
-                  </span>
-                  <span className="choice-txt">
-                    <b>{u.name}</b>
-                    <small>{u.city}</small>
-                  </span>
-                  <span className="choice-check" aria-hidden="true">
-                    <Icon d={IC.check} size={14} stroke={3} />
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button type="button" className="btn btn-primary btn-lg" onClick={next}>ادامه</button>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <h1>یه سؤال آخر</h1>
-            <p className="login-sub">جنسیتت رو انتخاب کن. رنگ غالب برنامه با همین انتخاب تنظیم می‌شه.</p>
+            <h1>پسری یا دختر؟</h1>
+            <p className="login-sub">رنگ غالب برنامه با همین انتخاب تنظیم می‌شه.</p>
             <div className="gender" role="radiogroup" aria-label="جنسیت">
               {[
                 ['male', 'پسر', 'آبی'],
@@ -179,13 +170,96 @@ export default function Login({ onDone }) {
                 </button>
               ))}
             </div>
+            <button type="button" className="btn btn-primary btn-lg" disabled={!gender} onClick={next}>ادامه</button>
+          </>
+        )}
+
+        {step === 4 && !isStudent && (
+          <>
+            <h1>دانشجو یا دانش‌آموزی؟</h1>
+            <p className="login-sub">اگه هستی، جاهای اطراف دانشگاه یا مدرسه‌ت رو اول نشونت می‌دیم.</p>
+            <div className="yesno">
+              <button type="button" className="yesno-card sq" onClick={() => setIsStudent(true)}>
+                <span className="choice-ico sq"><Icon d={IC.campus} size={22} /></span>
+                <b>آره</b>
+                <small>دانشجو یا دانش‌آموزم</small>
+              </button>
+              <button type="button" className="yesno-card sq" onClick={() => finish({ role: 'regular', uni: 'nit' })}>
+                <span className="choice-ico sq"><Icon d={IC.user} size={22} /></span>
+                <b>نه</b>
+                <small>مستقیم برو داخل</small>
+              </button>
+            </div>
+          </>
+        )}
+
+        {step === 4 && isStudent && (
+          <>
+            <h1>{kind === 'uni' ? 'کدوم دانشگاه؟' : 'کدوم مدرسه؟'}</h1>
+            <div className="seg-pick" role="radiogroup" aria-label="مقطع">
+              {[
+                ['uni', 'دانشجو'],
+                ['school', 'دانش‌آموز'],
+              ].map(([id, label]) => (
+                <button key={id} type="button" role="radio" aria-checked={kind === id} className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {kind === 'uni' ? (
+              <>
+                <div className="choice-list" role="radiogroup" aria-label="دانشگاه">
+                  {UNIVERSITIES.map((u) => (
+                    <button
+                      key={u.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={uni === u.id}
+                      className={`choice ${uni === u.id ? 'on' : ''}`}
+                      onClick={() => {
+                        setUni(u.id);
+                        setUniName('');
+                      }}
+                    >
+                      <span className="choice-ico sq">
+                        <Icon d={IC.campus} size={20} />
+                      </span>
+                      <span className="choice-txt">
+                        <b>{u.name}</b>
+                        <small>{u.city}</small>
+                      </span>
+                      <span className="choice-check" aria-hidden="true">
+                        <Icon d={IC.check} size={14} stroke={3} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <label className="field">
+                  <span>دانشگاهت توی لیست نیست؟ اسمش رو بنویس</span>
+                  <input
+                    value={uniName}
+                    onChange={(e) => {
+                      setUniName(e.target.value);
+                      setUni(e.target.value.trim() ? '' : 'nit');
+                    }}
+                  />
+                </label>
+              </>
+            ) : (
+              <label className="field">
+                <span>اسم مدرسه</span>
+                <input value={school} onChange={(e) => setSchool(e.target.value)} autoFocus />
+              </label>
+            )}
             <button
               type="button"
               className="btn btn-primary btn-lg"
-              disabled={!gender}
-              onClick={() => onDone({ first: first.trim(), last: last.trim(), phone: phoneEn, uni, gender })}
+              disabled={!orgOk}
+              onClick={() =>
+                finish(kind === 'uni' ? { role: 'student', uni: uni || 'nit', uniName: uni ? '' : uniName.trim() } : { role: 'pupil', uni: 'nit', school: school.trim() })
+              }
             >
-              بزن بریم
+              ورود به ولوفان
             </button>
           </>
         )}

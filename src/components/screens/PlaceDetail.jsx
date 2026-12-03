@@ -191,7 +191,7 @@ export default function PlaceDetail({ id, onClose, showOnMap }) {
         </div>
       </div>
 
-      <button type="button" className="dir-pill" onClick={() => showOnMap(p.id)}>
+      <button type="button" className="dir-pill" onClick={() => showOnMap(p.id, { route: true })}>
         <span className="dir-ico">
           <Icon d={IC.walk} size={18} stroke={2} />
         </span>

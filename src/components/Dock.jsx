@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { CAT_LABEL, INTERESTS, NOTIFICATIONS, PLACES, UNIVERSITIES } from '@/lib/data';
+import { CAT_LABEL, INTERESTS, NOTIFICATIONS, PLACES, orgName } from '@/lib/data';
 import { actions, useApp } from '@/lib/store';
 import { Avatar, CatTile, IC, Icon, Seg } from './ui';
 
@@ -96,7 +96,6 @@ export default function Dock({ active, onNav, openPlace, hidden }) {
   const s = useApp();
   const [open, setOpen] = useState(false);
   const [pane, setPane] = useState('saved');
-  const uni = UNIVERSITIES.find((u) => u.id === s.user?.uni) || UNIVERSITIES[0];
   const saved = PLACES.filter((p) => s.saved.includes(p.id));
 
   useEffect(() => {
@@ -116,7 +115,7 @@ export default function Dock({ active, onNav, openPlace, hidden }) {
               <Avatar name={s.user?.first} size={48} />
               <div className="dock-me-txt">
                 <b>{s.user ? `${s.user.first} ${s.user.last}` : 'مهمان'}</b>
-                <small>{uni.name} · ۲۴۰ امتیاز</small>
+                <small>{orgName(s.user)} · ۲۴۰ امتیاز</small>
               </div>
               <button
                 type="button"

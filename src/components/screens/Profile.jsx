@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CAT_LABEL, PALETTES, PLACES, UNIVERSITIES, fa } from '@/lib/data';
+import { CAT_LABEL, PALETTES, PLACES, UNIVERSITIES, fa, orgName } from '@/lib/data';
 import { actions, useApp } from '@/lib/store';
 import { Avatar, CatTile, IC, Icon, Seg, Switch } from '../ui';
 
@@ -25,7 +25,7 @@ export default function Profile({ openPlace }) {
           <Avatar name={s.user?.first} size={68} ring />
           <div>
             <b>{s.user ? `${s.user.first} ${s.user.last}` : 'مهمان'}</b>
-            <small>{uni.name}</small>
+            <small>{orgName(s.user)}</small>
             <span className="pill pill-sec">کاشف شهر</span>
           </div>
         </div>
@@ -201,6 +201,8 @@ export default function Profile({ openPlace }) {
       </section>
       <p className="fine center">
         <a href="/systemDesign">سیستم دیزاین</a> · نسخهٔ نمایشی ۰٫۴
+        <br />
+        نقشه: <span dir="ltr">© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap</span>
       </p>
     </div>
   );
