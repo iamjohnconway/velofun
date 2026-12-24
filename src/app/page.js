@@ -1,6 +1,10 @@
+import 'maplibre-gl/dist/maplibre-gl.css';
+import '../styles/theme.css';
+import '../styles/app.css';
+
 import App from '@/components/App';
 
-/* The whole app is one client screen (like a mobile app): sign-up, then the tabs. */
+/* Main Velofun student application */
 export default function Page() {
   return <App />;
 }
