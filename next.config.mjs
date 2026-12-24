@@ -4,6 +4,9 @@
 const isGitHubPages = process.env.GITHUB_ACTIONS === 'true';
 
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_BASE_PATH: isGitHubPages ? '/velofun' : '',
+  },
   reactStrictMode: true,
 
   // Generate static HTML/CSS/JS for GitHub Pages

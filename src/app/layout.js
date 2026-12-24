@@ -1,3 +1,5 @@
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/500.css';
 import '@fontsource/vazirmatn/600.css';
@@ -14,7 +16,7 @@ export const metadata = {
     template: '%s | ولوفان',
   },
   description: 'کلاس تموم شد، حالا کجا بریم؟ ولوفان جاهای خوب اطراف دانشگاه رو پیدا می‌کنه. (نسخهٔ نمایشی)',
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: `${BASE_PATH}/favicon.svg` },
 };
 
 export const viewport = {
