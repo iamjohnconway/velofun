@@ -1,0 +1,92 @@
+{
+ "AdminBusiness": {
+  "route": "/admin/business",
+  "kind": "admin",
+  "active": "AdminBusiness",
+  "h1": "کسب‌وکارها و درآمد",
+  "sub": "حساب صاحبان مکان، اشتراک‌ها و تبلیغات",
+  "who": "م",
+  "title": "کسب‌وکارها و درآمد"
+ },
+ "AdminContent": {
+  "route": "/admin/content",
+  "kind": "admin",
+  "active": "AdminContent",
+  "h1": "محتوای اپ",
+  "sub": "غافلگیری‌ها، مأموریت‌ها، دستیار و اعلان‌ها",
+  "who": "م",
+  "title": "محتوای اپ"
+ },
+ "AdminPlaces": {
+  "route": "/admin/places",
+  "kind": "admin",
+  "active": "AdminPlaces",
+  "h1": "مکان‌ها",
+  "sub": "۳۱۲ مکان فعال در بابل و اطراف",
+  "who": "م",
+  "title": "مکان‌ها"
+ },
+ "AdminReview": {
+  "route": "/admin/review",
+  "kind": "admin",
+  "active": "AdminReview",
+  "h1": "بررسی و تأیید",
+  "sub": "جاهای مخفی پیشنهادی کاربرها و گزارش‌ها",
+  "who": "م",
+  "title": "بررسی و تأیید"
+ },
+ "AdminUsers": {
+  "route": "/admin/users",
+  "kind": "admin",
+  "active": "AdminUsers",
+  "h1": "کاربرها",
+  "sub": "مدیریت حساب‌ها، نقش‌ها و دانشگاه‌ها",
+  "who": "م",
+  "title": "کاربرها"
+ },
+ "BizCustomers": {
+  "route": "/business/customers",
+  "kind": "biz",
+  "active": "BizCustomers",
+  "h1": "مشتری‌ها",
+  "sub": "کی میاد، چند بار میاد و کی دیگه نیومده · داده‌ها نمونه‌اند",
+  "who": "د",
+  "title": "مشتری‌ها"
+ },
+ "BizDashboard": {
+  "route": "/business",
+  "kind": "biz",
+  "active": "BizDash",
+  "h1": "سلام، کافه کتاب دفتر",
+  "sub": "هفته‌ای که گذشت، ۱۸ تا ۲۴ آذر · داده‌ها نمونه‌اند",
+  "who": "د",
+  "title": "داشبورد کسب‌وکار"
+ },
+ "BizOffers": {
+  "route": "/business/offers",
+  "kind": "biz",
+  "active": "BizOffers",
+  "h1": "پیشنهادها و غافلگیری",
+  "sub": "تخفیف بساز و ببین چند نفر واقعاً اومدن",
+  "who": "د",
+  "title": "پیشنهادها و غافلگیری"
+ },
+ "BizReviews": {
+  "route": "/business/reviews",
+  "kind": "biz",
+  "active": "BizReviews",
+  "h1": "نظرها و پروفایل",
+  "sub": "جواب بده و پروفایلت رو کامل کن",
+  "who": "د",
+  "title": "نظرها و پروفایل"
+ },
+ "AdminDashboard": {
+  "route": "/admin",
+  "kind": "admin",
+  "active": "AdminDash",
+  "h1": "داشبورد",
+  "sub": "چهارشنبه ۲۵ آذر · داده‌ها نمونه‌اند",
+  "who": "م",
+  "title": "داشبورد مدیریت"
+ }
+}

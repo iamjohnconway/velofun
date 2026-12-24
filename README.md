@@ -68,3 +68,11 @@ src/styles/app.css       استایل‌ها (گوشه‌های squircle با `c
   - «تأیید ادمین» برای جای مخفی فقط وضعیت «در انتظار» نشان می‌دهد.
 - **مسیریابی واقعی وصل نیست.**
 - **دستیار هوشمند:** فعلاً با چند قانون ساده کار می‌کند و هوش مصنوعی واقعی نیست.
+
+## Admin and business panels
+
+- `/admin` — admin panel: dashboard, users, places, review & approval, app content, businesses & revenue.
+- `/business` — business-owner panel (sample: کافه کتاب دفتر): dashboard, customers, offers & surprises, reviews & profile.
+- Light/dark theme toggle in the top bar (saved in `localStorage` as `velofun.panel.theme`).
+- Code: `src/app/(panel)/…` (routes), `src/components/panel/PanelShell.jsx` (menu, top bar, theme), `src/components/panel/screens/*` (screens, sample data), `src/styles/panel.css` (styles, loaded only on panel routes).
+- All figures are sample data; replace them with API calls when the backend is ready.
