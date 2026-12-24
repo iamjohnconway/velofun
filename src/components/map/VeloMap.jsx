@@ -1,4 +1,6 @@
 'use client';
+
+import { publicPath } from '@/lib/publicPath';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { CAT_LABEL } from '@/lib/data';
 
@@ -11,7 +13,7 @@ import { CAT_LABEL } from '@/lib/data';
  * with OpenMapTiles layers, e.g. your own tile server).
  */
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const WORKER_URL = '/vendor/maplibre-gl-worker.mjs';
+const WORKER_URL = publicPath('/vendor/maplibre-gl-worker.mjs');
 // A host page can supply its own style object, worker URL and bounds (used by the offline demo build).
 const cfg = () => (typeof window !== 'undefined' && window.__VF_MAP__) || {};
 

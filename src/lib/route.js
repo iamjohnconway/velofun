@@ -1,3 +1,4 @@
+import { publicPath } from '@/lib/publicPath';
 /*
  * Street routing that runs fully in the browser.
  *
@@ -16,7 +17,7 @@ function meters(ax, ay, bx, by) {
 }
 
 async function loadGraph() {
-  const src = cfg().roads || '/roads.json';
+  const src = cfg().roads || publicPath('/roads.json');
   const data = typeof src === 'string' ? await (await fetch(src)).json() : src;
   const n = data.c.length / 2;
   const lng = new Float64Array(n);
